@@ -18,11 +18,15 @@ It is a static site (HTML, CSS and plain JavaScript). It has no build step, no b
 
 ```
 sticker-price-calculator/
-├── index.html        page structure
-├── css/style.css     theme colours and component styles
-├── js/i18n.js        all customer-facing text, English and Malay
-├── js/script.js      pricing, previews, order message and PDF packing
-└── img/              Menteri Printing logos
+├── index.html             page structure
+├── css/style.css          theme colours, component styles, font setup
+├── css/tailwind.css       compiled Tailwind utilities (generated, do not edit)
+├── css/tailwind.src.css   Tailwind input file
+├── tailwind.config.js     Tailwind settings, with the rebuild command
+├── js/i18n.js             all customer-facing text, English and Malay
+├── js/script.js           pricing, previews, order message and PDF packing
+├── fonts/                 Montserrat (woff2) and its licence, OFL.txt
+└── img/                   Menteri Printing logos
 ```
 
 ## Running it locally
@@ -35,7 +39,17 @@ py -m http.server 8765
 
 Then open http://localhost:8765. Opening `index.html` directly from disk also mostly works, but a local server is closer to how it runs in production.
 
-The page loads Tailwind CSS and the Montserrat font from the internet, so it needs a connection.
+The page is fully self-contained: the stylesheet and the Montserrat font are served from this folder, so it loads nothing from other websites. The only outside link is WhatsApp, when the customer places an order.
+
+## Changing the styling
+
+`css/tailwind.css` is generated. After adding or changing Tailwind classes in `index.html` or `js/*.js`, rebuild it from this folder (needs Node.js):
+
+```
+npx tailwindcss@3.4.17 -c tailwind.config.js -i css/tailwind.src.css -o css/tailwind.css --minify
+```
+
+After any change, raise the `?v=` number on the CSS and JS links in `index.html` so returning visitors load the new files.
 
 ## Testing on a phone
 
