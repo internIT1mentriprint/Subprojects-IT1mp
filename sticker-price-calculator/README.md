@@ -9,7 +9,7 @@ It is a static site (HTML, CSS and plain JavaScript). It has no build step, no b
 - Step-by-step menu: sticker type, shape, size, quantity, laminate, cutting, turnaround, then upload or hire a designer. (Support for several variations in one quote is built in, but the "Add sticker variation" button is hidden for now.)
 - Round stickers are sized by radius; other shapes use width × height
 - Live preview of each sticker, with material and laminate effects
-- Price based on how many stickers fit on a 13 × 19 in print sheet. The customer sees only the total plus material, size, quantity and completion time
+- Price based on how many stickers fit on a 13 × 19 in print sheet, using the shop's customer price-per-sheet table. The customer sees only the total plus material, size, quantity and completion time
 - Customers can upload their own design (JPG, PNG or PDF, max 10 MB), or hire a designer and describe the design they want
 - **Order via WhatsApp**: opens a chat with the shop that already contains a short quote (material, size, quantity, finishing, cutting, completion, design and total). The previews, sheet layouts and uploaded files are packed as lossless PDF documents, so WhatsApp does not compress them
 - English / Bahasa Melayu switch and a light / dark theme switch, both remembered in the browser
@@ -49,9 +49,9 @@ On the same Wi-Fi, open `http://<this-PC's-IP>:8765` on the phone. The **Share f
 | What | Where |
 |---|---|
 | WhatsApp number orders go to | `WA` in `js/script.js` (international format, digits only) |
-| Material base prices per sheet | `BASE` in `js/script.js` |
-| Quantity discount tiers (by sheet count) | `FACT` in `js/script.js` |
-| Laminate / die-cut price per sheet, designer fee, minimum quantity, minimum size | `LAMP`, `DIEP`, `DESP`, `MINQ`, `MINMM` in `js/script.js` |
+| Price per sheet, plain and with laminate (from the customer price sheet) | `SHEET` in `js/script.js` |
+| Sheet-count tiers, and which price column each material uses | `TIERS`, `GROUP` in `js/script.js` |
+| Die-cut price per sheet, designer fee, minimum quantity, minimum size | `DIEP`, `DESP`, `MINQ`, `MINMM` in `js/script.js` |
 | Rush surcharges | `TIMES` in `js/script.js` |
 | Sheet size and margin | `PAPER` and `M` in `js/script.js` |
 | Any wording, in either language | `js/i18n.js` |

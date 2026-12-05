@@ -1,9 +1,23 @@
 const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
-    const BASE = {MIRRORKOTE: 5, SYNTHETIC: 7, TRANSPARENT: 7, GOLD: 9, SILVER: 9, CRAFT: 9};
-    const FACT = [[2, 1], [10, .6], [30, .5], [100, .4], [1e9, .37]];
+    /* Customer price per 13x19 sheet, from stickercustomerpricesheettable.xlsx.
+       TIERS = the highest sheet count each column entry covers (1..20 sheets, then 21-50, 51-70 ... 801 and above).
+       Each group: [plain, with laminate] in RM per sheet. */
+    const TIERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 50, 70, 80, 90, 100, 200, 300, 400, 500, 600, 700, 800, Infinity];
+    const SHEET = {
+      MIRRORKOTE: [[12.1, 10.78, 9.68, 8.58, 7.48, 6.38, 6.16, 5.94, 5.72, 5.5, 5.17, 5.06, 4.95, 4.84, 4.73, 4.62, 4.51, 4.4, 4.29, 4.18, 4.07, 3.96, 3.85, 3.74, 3.63, 3.52, 3.41, 3.3, 3.19, 3.08, 2.97, 2.86, 2.75],
+                   [16.5, 15.18, 14.08, 12.87, 11.66, 10.45, 10.12, 9.79, 9.46, 9.13, 8.69, 8.47, 8.25, 8.03, 7.81, 7.59, 7.37, 7.15, 6.93, 6.71, 6.49, 6.27, 6.05, 5.83, 5.61, 5.39, 5.17, 4.95, 4.73, 4.51, 4.29, 4.07, 3.85]],
+      WPP:        [[13.2, 11.875, 10.78, 9.68, 8.78, 7.48, 7.26, 7.04, 6.82, 6.6, 6.27, 6.16, 6.05, 5.94, 5.83, 5.72, 5.61, 5.5, 5.39, 5.28, 5.17, 5.06, 4.95, 4.84, 4.73, 4.68, 4.51, 4.4, 4.29, 4.18, 4.07, 3.96, 3.84],
+                   [17.6, 16.28, 15.18, 13.97, 12.76, 11.55, 11.22, 10.89, 10.56, 10.23, 9.79, 9.57, 9.35, 9.13, 8.91, 8.69, 8.47, 8.25, 8.03, 7.81, 7.59, 7.37, 7.15, 6.93, 6.71, 6.49, 6.27, 6.05, 5.83, 5.61, 5.39, 5.17, 4.95]],
+      /* the sheet has no laminate column for silver, a blank at 3 sheets and stops at 401-500:
+         3 sheets = midpoint of 2 and 4, 501+ = the 401-500 price, laminate = silver + the WPP laminate difference */
+      SILVER:     [[19.8, 17.82, 16.17, 14.52, 13.17, 11.22, 10.89, 10.56, 10.23, 9.9, 9.42, 9.24, 9.09, 8.91, 8.76, 8.58, 8.43, 8.25, 8.1, 7.92, 7.77, 7.59, 7.44, 7.26, 7.11, 6.93, 6.78, 6.6, 6.45, 6.45, 6.45, 6.45, 6.45]]
+    };
+    SHEET.SILVER[1] = SHEET.SILVER[0].map((x, i) => +(x + SHEET.WPP[1][i] - SHEET.WPP[0][i]).toFixed(3));
+    /* which price column each material uses (Gold and Craft are not in the sheet) */
+    const GROUP = {MIRRORKOTE: 'MIRRORKOTE', SYNTHETIC: 'WPP', TRANSPARENT: 'WPP', SILVER: 'SILVER', GOLD: 'SILVER', CRAFT: 'WPP'};
     const MATS = {MIRRORKOTE: ['MirrorKote', 'linear-gradient(135deg,#fff,#e4e7ec)'], SYNTHETIC: ['Synthetic', 'linear-gradient(135deg,#eef4fb,#cdd8e6)'], TRANSPARENT: ['Transparent', 'conic-gradient(#ccc 25%,#fff 0 50%,#ccc 0 75%,#fff 0) 0 0/10px 10px'], GOLD: ['Gold', 'linear-gradient(135deg,#fff1b0,#d4a72c,#f2d675)'], SILVER: ['Silver', 'linear-gradient(135deg,#f4f5f7,#9aa0a8,#e9ebee)'], CRAFT: ['Craft', '#b98a5b']};
     const LAMS = {none: null, gloss: 'Gloss', matte: 'Matte'}, CUTS = {kiss: 'Kiss-cut', die: 'Die-cut'}, lamName = k => LAMS[k] || t('noLam');
-    const LAMP = .7, DIEP = .5, DESP = 30, MINQ = 10, MINMM = 10;
+    const DIEP = .5, DESP = 30, MINQ = 10, MINMM = 10;
     const TIMES = {normal: 0, next: .3, urgent: .5};
     const SV = d => `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" class="mx-auto mb-1">${d}</svg>`;
     const SHAPES = [['square', SV('<rect x="4" y="4" width="16" height="16"/>')], ['round', SV('<circle cx="12" cy="12" r="8"/>')], ['oval', SV('<ellipse cx="12" cy="12" rx="9" ry="6"/>')], ['custom', SV('<path d="M12 3c3 0 3 3 6 3s3 4 1 6-1 5-4 6-4 3-6 2-4-2-4-5 0-4-1-6 2-6 8-6z"/>')]];
@@ -45,7 +59,7 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
     }
     function addVar(first) {const v = mk(); V.push(v); $('#vars').insertAdjacentHTML('beforeend', varHTML(v)); renderRight(); renumber(); update(); if (!first) document.querySelector(`.var[data-vid="${v.id}"]`).scrollIntoView({behavior: 'smooth', block: 'start'})}
 
-    const rate = (m, n) => +(BASE[m] * FACT.find(t => n <= t[0])[1]).toFixed(2);
+    const rate = (m, n, lam) => SHEET[GROUP[m]][lam ? 1 : 0][TIERS.findIndex(t => n <= t)];
     const fit = (W, H, w, h, g) => {const c = Math.max(0, Math.floor((W + g) / (w + g))), r = Math.max(0, Math.floor((H + g) / (h + g))); return {count: c * r, cols: c, rows: r}};
     function layout(v) {
       const [sw, sh] = dims(v), qty = Math.max(0, Math.floor(Number(v.qty) || 0)), gap = v.cut === 'die' ? 5 : 1, pw = PAPER.w - 2 * M, ph = PAPER.h - 2 * M;
@@ -58,7 +72,7 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
       const need = Math.ceil(qty / f.count); return {...L, need, extra: need * f.count - qty};
     }
     function price(v, L) {
-      const r = rate(v.mat, L.need), print = r * L.need, lam = v.lam === 'none' ? 0 : LAMP * L.need, die = v.cut === 'die' ? DIEP * L.need : 0, des = v.design === 'hire' ? DESP : 0, sub = print + lam + die + des, rush = sub * TIMES[v.time];
+      const r = rate(v.mat, L.need), print = r * L.need, lam = v.lam === 'none' ? 0 : (rate(v.mat, L.need, 1) - r) * L.need, die = v.cut === 'die' ? DIEP * L.need : 0, des = v.design === 'hire' ? DESP : 0, sub = print + lam + die + des, rush = sub * TIMES[v.time];
       return {print, lam, die, des, rush, total: sub + rush};
     }
     /* sticker rendering */
