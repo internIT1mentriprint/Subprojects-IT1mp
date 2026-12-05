@@ -1,0 +1,64 @@
+# Sticker Price Calculator
+
+A customer-facing web page for Menteri Printing that gives an instant price estimate for custom stickers and sends the order to the shop on WhatsApp.
+
+It is a static site (HTML, CSS and plain JavaScript). It has no build step, no backend and no database, so it can run on its own or be embedded in the main system.
+
+## Features
+
+- Several sticker variations in one quote, each with its own shape, size, material, laminate, cutting, turnaround and quantity
+- Round stickers are sized by radius; other shapes use width × height
+- Live preview of each sticker, with material and laminate effects
+- Price breakdown based on how many stickers fit on a 13 × 19 in print sheet
+- Customers can upload their own design (JPG, PNG or PDF, max 10 MB), or hire a designer and describe the design they want
+- **Order via WhatsApp**: opens a chat with the shop that already contains the full quote. The previews, sheet layouts and uploaded files are packed as lossless PDF documents, so WhatsApp does not compress them
+- English / Bahasa Melayu switch and a light / dark theme switch, both remembered in the browser
+
+## Folder layout
+
+```
+sticker-price-calculator/
+├── index.html        page structure
+├── css/style.css     theme colours and component styles
+├── js/i18n.js        all customer-facing text, English and Malay
+├── js/script.js      pricing, previews, order message and PDF packing
+└── img/              Menteri Printing logos
+```
+
+## Running it locally
+
+Serve the folder with any static web server, then open the address it prints. With Python, run this inside this folder:
+
+```
+py -m http.server 8765
+```
+
+Then open http://localhost:8765. Opening `index.html` directly from disk also mostly works, but a local server is closer to how it runs in production.
+
+The page loads Tailwind CSS and the Plus Jakarta Sans font from the internet, so it needs a connection.
+
+## Testing on a phone
+
+On the same Wi-Fi, open `http://<this-PC's-IP>:8765` on the phone. The **Share files** and **Copy message** buttons only work on `https://` pages or on `localhost`. To test them, either:
+
+- forward the port over USB (Android): open `edge://inspect` or `chrome://inspect` on the PC, then **Port forwarding**, and map `8765` to `localhost:8765`; or
+- serve the page over `https`.
+
+## Configuration
+
+| What | Where |
+|---|---|
+| WhatsApp number orders go to | `WA` in `js/script.js` (international format, digits only) |
+| Material base prices per sheet | `BASE` in `js/script.js` |
+| Quantity discount tiers (by sheet count) | `FACT` in `js/script.js` |
+| Laminate / die-cut price per sheet, designer fee, minimum quantity, minimum size | `LAMP`, `DIEP`, `DESP`, `MINQ`, `MINMM` in `js/script.js` |
+| Rush surcharges | `TIMES` in `js/script.js` |
+| Sheet size and margin | `PAPER` and `M` in `js/script.js` |
+| Any wording, in either language | `js/i18n.js` |
+
+## Integrating into a larger system
+
+- All paths are relative, so the folder can be served from any sub-path (for example `/tools/sticker-calculator/`).
+- The page keeps no data on a server. A quote leaves the page only when the customer sends it on WhatsApp.
+- It saves only two small browser settings: `lang` and `theme` in `localStorage`.
+- If the main system gets its own order backend later, the natural hook is `orderText()` and `orderFiles()` in `js/script.js`. They already produce the full quote text and the list of files to send.

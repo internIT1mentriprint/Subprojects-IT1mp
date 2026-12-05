@@ -1,0 +1,5 @@
+# local tooling and OS files
+.claude/
+.vscode/
+.DS_Store
+Thumbs.db
