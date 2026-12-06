@@ -5,13 +5,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sticker Price Calculator</title>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap"
-    rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script>
-    tailwind.config = {darkMode: 'media', theme: {extend: {fontFamily: {sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif']}, colors: {bg: 'var(--bg)', card: 'var(--card)', ink: 'var(--ink)', mute: 'var(--mute)', line: 'var(--line)', acc: 'var(--acc)', accsoft: 'var(--accsoft)'}}}}
-  </script>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="preload" href="fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css?v=3.0">
+  <!-- compiled from tailwind.config.js, see the comment there to rebuild -->
+  <link rel="stylesheet" href="css/tailwind.css?v=3.0">
   <script>
     /* apply the saved theme before the page paints, so there is no flash */
     try {const th = localStorage.getItem('theme'); if (th) document.documentElement.dataset.theme = th} catch (e) {}
@@ -41,10 +38,10 @@
   <main class="max-w-6xl mx-auto px-4 py-6 grid lg:grid-cols-[1fr_410px] gap-6 items-start">
     <div class="space-y-5">
       <div id="vars" class="space-y-6"></div>
-      <button type="button" id="add" class="w-full rounded-2xl py-4 font-bold border-2 border-dashed"
+      <button type="button" id="add" hidden class="w-full rounded-2xl py-4 font-bold border-2 border-dashed"
         style="border-color:var(--acc);color:var(--acc)" data-t="add">+ Add sticker variation</button>
       <section class="card p-5">
-        <h2 class="font-bold text-lg flex items-center gap-3"><span class="num">8</span><span data-t="orderTitle">Order</span></h2>
+        <h2 class="font-bold text-lg flex items-center gap-3"><span class="num">9</span><span data-t="orderTitle">Order</span></h2>
         <p data-t="orderDesc" class="text-sm text-mute mt-2">Send this quote, your sticker previews and your design files to our team on
           WhatsApp. We confirm the final price and payment details in the chat.</p>
         <button type="button" id="order"
@@ -111,8 +108,8 @@
     </div>
   </div>
 
-  <script src="js/i18n.js"></script>
-  <script src="js/script.js"></script>
+  <script src="js/i18n.js?v=3.0"></script>
+  <script src="js/script.js?v=3.0"></script>
 </body>
 
 </html>

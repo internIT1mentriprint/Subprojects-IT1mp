@@ -1,15 +1,29 @@
 const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
-    const BASE = {MIRRORKOTE: 5, SYNTHETIC: 7, TRANSPARENT: 7, GOLD: 9, SILVER: 9, CRAFT: 9};
-    const FACT = [[2, 1], [10, .6], [30, .5], [100, .4], [1e9, .37]];
+    /* Customer price per 13x19 sheet, from stickercustomerpricesheettable.xlsx.
+       TIERS = the highest sheet count each column entry covers (1..20 sheets, then 21-50, 51-70 ... 801 and above).
+       Each group: [plain, with laminate] in RM per sheet. */
+    const TIERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 50, 70, 80, 90, 100, 200, 300, 400, 500, 600, 700, 800, Infinity];
+    const SHEET = {
+      MIRRORKOTE: [[12.1, 10.78, 9.68, 8.58, 7.48, 6.38, 6.16, 5.94, 5.72, 5.5, 5.17, 5.06, 4.95, 4.84, 4.73, 4.62, 4.51, 4.4, 4.29, 4.18, 4.07, 3.96, 3.85, 3.74, 3.63, 3.52, 3.41, 3.3, 3.19, 3.08, 2.97, 2.86, 2.75],
+                   [16.5, 15.18, 14.08, 12.87, 11.66, 10.45, 10.12, 9.79, 9.46, 9.13, 8.69, 8.47, 8.25, 8.03, 7.81, 7.59, 7.37, 7.15, 6.93, 6.71, 6.49, 6.27, 6.05, 5.83, 5.61, 5.39, 5.17, 4.95, 4.73, 4.51, 4.29, 4.07, 3.85]],
+      WPP:        [[13.2, 11.875, 10.78, 9.68, 8.78, 7.48, 7.26, 7.04, 6.82, 6.6, 6.27, 6.16, 6.05, 5.94, 5.83, 5.72, 5.61, 5.5, 5.39, 5.28, 5.17, 5.06, 4.95, 4.84, 4.73, 4.68, 4.51, 4.4, 4.29, 4.18, 4.07, 3.96, 3.84],
+                   [17.6, 16.28, 15.18, 13.97, 12.76, 11.55, 11.22, 10.89, 10.56, 10.23, 9.79, 9.57, 9.35, 9.13, 8.91, 8.69, 8.47, 8.25, 8.03, 7.81, 7.59, 7.37, 7.15, 6.93, 6.71, 6.49, 6.27, 6.05, 5.83, 5.61, 5.39, 5.17, 4.95]],
+      /* the sheet has no laminate column for silver, a blank at 3 sheets and stops at 401-500:
+         3 sheets = midpoint of 2 and 4, 501+ = the 401-500 price, laminate = silver + the WPP laminate difference */
+      SILVER:     [[19.8, 17.82, 16.17, 14.52, 13.17, 11.22, 10.89, 10.56, 10.23, 9.9, 9.42, 9.24, 9.09, 8.91, 8.76, 8.58, 8.43, 8.25, 8.1, 7.92, 7.77, 7.59, 7.44, 7.26, 7.11, 6.93, 6.78, 6.6, 6.45, 6.45, 6.45, 6.45, 6.45]]
+    };
+    SHEET.SILVER[1] = SHEET.SILVER[0].map((x, i) => +(x + SHEET.WPP[1][i] - SHEET.WPP[0][i]).toFixed(3));
+    /* which price column each material uses (Gold and Craft are not in the sheet) */
+    const GROUP = {MIRRORKOTE: 'MIRRORKOTE', SYNTHETIC: 'WPP', TRANSPARENT: 'WPP', SILVER: 'SILVER', GOLD: 'SILVER', CRAFT: 'WPP'};
     const MATS = {MIRRORKOTE: ['MirrorKote', 'linear-gradient(135deg,#fff,#e4e7ec)'], SYNTHETIC: ['Synthetic', 'linear-gradient(135deg,#eef4fb,#cdd8e6)'], TRANSPARENT: ['Transparent', 'conic-gradient(#ccc 25%,#fff 0 50%,#ccc 0 75%,#fff 0) 0 0/10px 10px'], GOLD: ['Gold', 'linear-gradient(135deg,#fff1b0,#d4a72c,#f2d675)'], SILVER: ['Silver', 'linear-gradient(135deg,#f4f5f7,#9aa0a8,#e9ebee)'], CRAFT: ['Craft', '#b98a5b']};
     const LAMS = {none: null, gloss: 'Gloss', matte: 'Matte'}, CUTS = {kiss: 'Kiss-cut', die: 'Die-cut'}, lamName = k => LAMS[k] || t('noLam');
-    const LAMP = .7, DIEP = .5, DESP = 30, MINQ = 10, MINMM = 10;
-    const TIMES = {normal: 0, next: .3, urgent: .5}, tName = k => t('times')[k][0];
+    const DIEP = .5, DESP = 30, MINQ = 10, MINMM = 10;
+    const TIMES = {normal: 0, next: .3, urgent: .5};
     const SV = d => `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" class="mx-auto mb-1">${d}</svg>`;
-    const SHAPES = [['square', SV('<rect x="4" y="4" width="16" height="16" rx="3"/>')], ['round', SV('<circle cx="12" cy="12" r="8"/>')], ['oval', SV('<ellipse cx="12" cy="12" rx="9" ry="6"/>')], ['custom', SV('<path d="M12 3c3 0 3 3 6 3s3 4 1 6-1 5-4 6-4 3-6 2-4-2-4-5 0-4-1-6 2-6 8-6z"/>')]];
+    const SHAPES = [['square', SV('<rect x="4" y="4" width="16" height="16"/>')], ['round', SV('<circle cx="12" cy="12" r="8"/>')], ['oval', SV('<ellipse cx="12" cy="12" rx="9" ry="6"/>')], ['custom', SV('<path d="M12 3c3 0 3 3 6 3s3 4 1 6-1 5-4 6-4 3-6 2-4-2-4-5 0-4-1-6 2-6 8-6z"/>')]];
     const PANELS = [['main', ['colour', 'pattern', 'wording', 'logo']], ['bg', ['bgc', 'bgp']], ['border', ['bdc', 'bds']], ['extras', ['qr']]];
     let V = [], uid = 0;
-    const mk = () => ({id: ++uid, shape: 'square', w: 50, h: 80, uw: 'mm', uh: 'mm', r: 25, ur: 'mm', mat: 'MIRRORKOTE', lam: 'none', cut: 'kiss', time: 'normal', qty: 10, design: 'upload', img: null, file: '', d: {}});
+    const mk = () => ({id: ++uid, shape: 'square', w: 50, h: 50, uw: 'mm', uh: 'mm', r: 50, ur: 'mm', mat: 'MIRRORKOTE', lam: 'none', cut: 'kiss', time: 'normal', qty: 1000, design: 'upload', img: null, file: '', d: {}});
     const cur = n => 'RM ' + Number(n || 0).toLocaleString('en-MY', {minimumFractionDigits: 2, maximumFractionDigits: 2});
     const mm = (v, u) => {v = Number(v) || 0; return u === 'cm' ? v * 10 : u === 'in' ? v * 25.4 : v};
     /* Round stickers are sized by radius; every other shape by width x height */
@@ -23,27 +37,29 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
       const un = (i, val) => `<select data-i="${i}" class="fld" style="width:88px" aria-label="${t('unit')}">${['mm', 'cm', 'in'].map(u => `<option ${val === u ? 'selected' : ''}>${u}</option>`).join('')}</select>`;
       const fld = k => {const f = t('fields')[k]; return k === 'logo' ? `<label class="text-sm font-medium">${f[0]}<input data-logo type="file" accept="image/*" class="block mt-1 text-sm w-full"><span class="lnames block text-xs text-mute mt-1"></span></label>` : `<label class="text-sm font-medium">${f[0]}<input data-f="${k}" placeholder="${f[1]}" class="fld mt-1"></label>`};
       return `<div class="var rounded-2xl border-2 border-line p-3 space-y-4" data-vid="${v.id}">
-  <div class="flex items-center justify-between px-1"><h2 class="font-extrabold text-xl vtitle"></h2><button type="button" data-rm class="rm text-sm font-semibold px-3 py-1 rounded-lg border border-line bg-card" style="color:var(--acc)">${t('remove')}</button></div>
+  <div class="vhead flex items-center justify-between px-1"><h2 class="font-extrabold text-xl vtitle"></h2><button type="button" data-rm class="rm text-sm font-semibold px-3 py-1 rounded-lg border border-line bg-card" style="color:var(--acc)">${t('remove')}</button></div>
   <p class="verr text-sm font-medium rounded-xl p-3 hidden" style="background:var(--accsoft)"></p>
-  ${sec(1, t('shape'), `<div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">${SHAPES.map(s => btn('shape', s[0], s[1] + `<span class="text-sm font-medium block">${t('shapes')[s[0]]}</span>${s[0] === 'custom' ? `<span class="block text-xs text-mute">${t('followShape')}</span>` : ''}`)).join('')}</div><p class="chint hidden text-sm text-mute mt-3">${t('customHint')}</p>`)}
-  ${sec(2, t('size'), `<div class="rbox mt-4 sm:w-1/2"><label class="text-sm font-medium">${t('radius')}<div class="flex gap-2 mt-1"><input data-i="r" type="number" inputmode="decimal" min="0" step="any" value="${v.r}" class="fld">${un('ur', v.ur)}</div></label><p class="text-xs text-mute mt-1">${t('radiusHelp')}</p></div><div class="whbox mt-4 grid sm:grid-cols-2 gap-4"><div><label class="text-sm font-medium">${t('width')}<div class="flex gap-2 mt-1"><input data-i="w" type="number" inputmode="decimal" min="0" step="any" value="${v.w}" class="fld">${un('uw', v.uw)}</div></label></div><div><label class="text-sm font-medium">${t('height')}<div class="flex gap-2 mt-1"><input data-i="h" type="number" inputmode="decimal" min="0" step="any" value="${v.h}" class="fld">${un('uh', v.uh)}</div></label></div></div><p class="minhint text-sm font-medium mt-3 rounded-lg px-3 py-2" style="background:var(--bg)"></p>`)}
-  ${sec(3, t('material'), g('mat', MATS, 'grid-cols-2 sm:grid-cols-3', (m, k) => `<div class="sw" style="background:${m[1]}"></div><span class="text-sm font-semibold">${m[0]}</span>${t('matDesc')[k].map(x => `<span class="block text-xs text-mute">${x}</span>`).join('')}`))}
-  ${sec(4, t('laminate'), g('lam', LAMS, 'grid-cols-3', (l, k) => `<span class="text-sm font-semibold block py-1">${lamName(k)}</span>`) + `<p class="text-xs text-mute mt-2">${t('lamDesc')}</p><p class="text-sm font-medium mt-4">${t('cutting')}</p>` + g('cut', CUTS, 'grid-cols-2', (c, k) => `<span class="font-semibold text-sm block">${c}</span><span class="text-xs text-mute">${t('cutSub')[k]}</span>`).replace('mt-4', 'mt-2'))}
-  ${sec(5, t('time'), g('time', TIMES, 'sm:grid-cols-3', (x, k) => `<span class="font-semibold block">${t('times')[k][0]}</span><span class="text-xs text-mute">${t('times')[k][1]}</span>`))}
-  ${sec(6, t('quantity'), `<div class="mt-4 flex items-center gap-3"><div class="flex"><button type="button" data-q="-1" class="opt rounded-r-none px-4 text-xl" aria-label="${t('decrease')}">−</button><input data-i="qty" type="number" inputmode="numeric" min="${MINQ}" step="1" value="${v.qty}" class="fld text-center font-semibold" style="width:110px;border-radius:0" aria-label="${t('quantity')}"><button type="button" data-q="1" class="opt rounded-l-none px-4 text-xl" aria-label="${t('increase')}">+</button></div><span class="text-mute">${t('pieces')}</span></div><p class="text-xs text-mute mt-2">${t('minQty')(MINQ)}</p>`)}
-  ${sec(7, t('designSec'), `<div class="mt-4 grid sm:grid-cols-2 gap-3">${btn('design', 'upload', `<span class="font-semibold">${t('upload')}</span><span class="block text-xs text-mute">${t('uploadSub')}</span>`, 'py-4')}${btn('design', 'hire', `<span class="font-semibold">${t('hire')}</span><span class="block text-xs text-mute">${t('hireSub')}</span>`, 'py-4')}</div>
+  ${sec(1, t('material'), g('mat', MATS, 'grid-cols-2 sm:grid-cols-3', (m, k) => `<div class="sw" style="background:${m[1]}"></div><span class="text-sm font-semibold">${m[0]}</span>${t('matDesc')[k].map(x => `<span class="block text-xs text-mute">${x}</span>`).join('')}`))}
+  ${sec(2, t('shape'), `<div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">${SHAPES.map(s => btn('shape', s[0], s[1] + `<span class="text-sm font-medium block">${t('shapes')[s[0]]}</span>${s[0] === 'custom' ? `<span class="block text-xs text-mute">${t('followShape')}</span>` : ''}`)).join('')}</div><p class="chint hidden text-sm text-mute mt-3">${t('customHint')}</p>`)}
+  ${sec(3, t('size'), `<div class="rbox mt-4 sm:w-1/2"><label class="text-sm font-medium">${t('radius')}<div class="flex gap-2 mt-1"><input data-i="r" type="number" inputmode="decimal" min="0" step="any" value="${v.r}" class="fld">${un('ur', v.ur)}</div></label><p class="text-xs text-mute mt-1">${t('radiusHelp')}</p></div><div class="whbox mt-4 grid sm:grid-cols-2 gap-4"><div><label class="text-sm font-medium">${t('width')}<div class="flex gap-2 mt-1"><input data-i="w" type="number" inputmode="decimal" min="0" step="any" value="${v.w}" class="fld">${un('uw', v.uw)}</div></label></div><div><label class="text-sm font-medium">${t('height')}<div class="flex gap-2 mt-1"><input data-i="h" type="number" inputmode="decimal" min="0" step="any" value="${v.h}" class="fld">${un('uh', v.uh)}</div></label></div></div><p class="minhint text-sm font-medium mt-3 rounded-lg px-3 py-2" style="background:var(--bg)"></p>`)}
+  ${sec(4, t('quantity'), `<div class="mt-4 flex items-center gap-3"><div class="flex"><button type="button" data-q="-1" class="opt rounded-r-none px-4 text-xl" aria-label="${t('decrease')}">−</button><input data-i="qty" type="number" inputmode="numeric" min="${MINQ}" step="1" value="${v.qty}" class="fld text-center font-semibold" style="width:110px;border-radius:0" aria-label="${t('quantity')}"><button type="button" data-q="1" class="opt rounded-l-none px-4 text-xl" aria-label="${t('increase')}">+</button></div><span class="text-mute">${t('pieces')}</span></div><p class="text-xs text-mute mt-2">${t('minQty')(MINQ)}</p>`)}
+  ${sec(5, t('laminate'), g('lam', LAMS, 'grid-cols-3', (l, k) => `<span class="text-sm font-semibold block py-1">${lamName(k)}</span>`) + `<p class="text-xs text-mute mt-2">${t('lamDesc')}</p>`)}
+  ${sec(6, t('cutting'), g('cut', CUTS, 'grid-cols-2', (c, k) => `<span class="font-semibold text-sm block">${c}</span><span class="text-xs text-mute">${t('cutSub')[k]}</span>`))}
+  ${sec(7, t('time'), g('time', TIMES, 'sm:grid-cols-3', (x, k) => `<span class="font-semibold block">${t('times')[k][0]}</span>${t('times')[k][1] ? `<span class="text-xs text-mute">${t('times')[k][1]}</span>` : ''}`))}
+  ${sec(8, t('designSec'), `<div class="mt-4 grid sm:grid-cols-2 gap-3">${btn('design', 'upload', `<span class="font-semibold">${t('upload')}</span><span class="block text-xs text-mute">${t('uploadSub')}</span>`, 'py-4')}${btn('design', 'hire', `<span class="font-semibold">${t('hire')}</span><span class="block text-xs text-mute">${t('hireSub')}</span>`, 'py-4')}</div>
     <div class="up mt-4"><label class="drop block p-6 text-center cursor-pointer"><input data-file type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" class="sr-only"><span class="block font-semibold">${t('drop')}</span><span class="block text-sm text-mute mt-1">${t('dropSub')}</span><span class="fname block text-sm font-semibold mt-2" style="color:var(--acc)"></span></label><p class="ferr text-sm mt-2" style="color:var(--acc)"></p><p class="text-xs text-mute mt-2">${t('upNote')}</p></div>
     <div class="hire mt-4" hidden><div class="flex items-end justify-between gap-3"><div><p class="font-bold">${t('describe')} <span class="text-mute font-normal">${t('optional')}</span></p><p class="text-sm text-mute">${t('clickPart')}</p></div><button type="button" class="expand opt px-3 py-2 text-sm shrink-0">${t('expand')}</button></div>
     <div class="mt-3 space-y-2">${PANELS.map((p, i) => `<details class="opt text-left" ${i ? '' : 'open'}><summary class="p-3 flex justify-between font-semibold">${t('panels')[p[0]]}<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary><div class="p-3 pt-0 grid sm:grid-cols-2 gap-3">${p[1].map(fld).join('')}<label class="text-sm font-medium sm:col-span-2">${t('notes')}<textarea data-f="n${i}" rows="2" placeholder="${t('notesPh')}" class="fld mt-1"></textarea></label></div></details>`).join('')}</div>
     <div class="opt mt-2 p-3 text-left"><p class="font-semibold">${t('refs')} <span class="text-mute font-normal">${t('optional')}</span></p><input data-refs type="file" multiple accept="image/*,.pdf" class="mt-2 text-sm w-full"><span class="rnames block text-xs text-mute mt-1"></span></div></div>`)}</div>`;
     }
-    function renumber() {document.querySelectorAll('.var').forEach((el, i) => {el.querySelector('.vtitle').textContent = t('sticker') + ' ' + (i + 1); el.querySelector('.rm').classList.toggle('hidden', i === 0)})}
+    /* 'Sticker 1, 2…' labels only appear when the customer has more than one variation */
+    function renumber() {const many = V.length > 1; document.querySelectorAll('.var').forEach((el, i) => {el.querySelector('.vhead').hidden = !many; el.querySelector('.vtitle').textContent = t('sticker') + ' ' + (i + 1); el.querySelector('.rm').classList.toggle('hidden', i === 0)})}
     function renderRight() {
-      $('#pvs').innerHTML = V.map((v, i) => `<div data-pvid="${v.id}" class="${i ? 'mt-4 pt-4 border-t border-line' : 'mt-2'}"><p class="text-sm font-bold mb-1">${t('sticker')} ${i + 1}</p><canvas width="380" height="380" class="w-full rounded-xl border border-line" role="img" aria-label="${t('sticker')} ${i + 1}"></canvas><p class="cap text-center text-sm text-mute mt-1"></p></div>`).join('');
+      $('#pvs').innerHTML = V.map((v, i) => `<div data-pvid="${v.id}" class="${i ? 'mt-4 pt-4 border-t border-line' : 'mt-2'}">${V.length > 1 ? `<p class="text-sm font-bold mb-1">${t('sticker')} ${i + 1}</p>` : ''}<canvas width="380" height="380" class="w-full rounded-xl border border-line" role="img" aria-label="${t('sticker')} ${i + 1}"></canvas><p class="cap text-center text-sm text-mute mt-1"></p></div>`).join('');
     }
     function addVar(first) {const v = mk(); V.push(v); $('#vars').insertAdjacentHTML('beforeend', varHTML(v)); renderRight(); renumber(); update(); if (!first) document.querySelector(`.var[data-vid="${v.id}"]`).scrollIntoView({behavior: 'smooth', block: 'start'})}
 
-    const rate = (m, n) => +(BASE[m] * FACT.find(t => n <= t[0])[1]).toFixed(2);
+    const rate = (m, n, lam) => SHEET[GROUP[m]][lam ? 1 : 0][TIERS.findIndex(t => n <= t)];
     const fit = (W, H, w, h, g) => {const c = Math.max(0, Math.floor((W + g) / (w + g))), r = Math.max(0, Math.floor((H + g) / (h + g))); return {count: c * r, cols: c, rows: r}};
     function layout(v) {
       const [sw, sh] = dims(v), qty = Math.max(0, Math.floor(Number(v.qty) || 0)), gap = v.cut === 'die' ? 5 : 1, pw = PAPER.w - 2 * M, ph = PAPER.h - 2 * M;
@@ -56,7 +72,7 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
       const need = Math.ceil(qty / f.count); return {...L, need, extra: need * f.count - qty};
     }
     function price(v, L) {
-      const r = rate(v.mat, L.need), print = r * L.need, lam = v.lam === 'none' ? 0 : LAMP * L.need, die = v.cut === 'die' ? DIEP * L.need : 0, des = v.design === 'hire' ? DESP : 0, sub = print + lam + die + des, rush = sub * TIMES[v.time];
+      const r = rate(v.mat, L.need), print = r * L.need, lam = v.lam === 'none' ? 0 : (rate(v.mat, L.need, 1) - r) * L.need, die = v.cut === 'die' ? DIEP * L.need : 0, des = v.design === 'hire' ? DESP : 0, sub = print + lam + die + des, rush = sub * TIMES[v.time];
       return {print, lam, die, des, rush, total: sub + rush};
     }
     /* sticker rendering */
@@ -66,7 +82,7 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
       if (s === 'round') c.arc(x + w / 2, y + h / 2, Math.min(w, h) / 2, 0, 7);
       else if (s === 'oval') c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 7);
       else if (s === 'custom') c.rect(x, y, w, h);
-      else c.roundRect(x, y, w, h, Math.min(w, h) * .08)
+      else c.rect(x, y, w, h)
     }
     function dil(src, r, col) {const o = mkc(src.width, src.height), c = o.getContext('2d'); for (let i = 0; i < 24; i++) {const a = i * Math.PI / 12; c.drawImage(src, Math.cos(a) * r, Math.sin(a) * r)} c.drawImage(src, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = col; c.fillRect(0, 0, o.width, o.height); return o}
     /* default preview art: the Menteri Printing logo on white */
@@ -127,14 +143,13 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
     function estimate(tot, qty, bad) {
       let h = '';
       V.forEach((v, i) => {
-        const L = v._L, hd = `<p class="font-bold">${t('sticker')} ${i + 1}${L.need > 0 ? ' · ' + cur(v._P.total) : ''}</p>`;
+        const L = v._L, hd = V.length > 1 ? `<p class="font-bold">${t('sticker')} ${i + 1}${L.need > 0 ? ' · ' + cur(v._P.total) : ''}</p>` : '';
         if (!(L.need > 0)) {h += `<div class="py-3">${hd}<p class="text-sm mt-1" style="color:var(--acc)">${L.err}</p></div>`; return }
         const P = v._P;
-        h += `<div class="py-3">${hd}<dl class="text-sm mt-1">` + row(t('quantity'), L.qty.toLocaleString() + ' ' + t('pcs')) + row(t('printing'), cur(P.print)) + (P.lam ? row(t('laminate'), cur(P.lam)) : '') + (P.die ? row(t('dieCut'), cur(P.die)) : '') + (P.des ? row(t('designerFee'), cur(P.des)) : '') + (P.rush ? row(t('surcharge')(tName(v.time)), cur(P.rush)) : '') + row(t('subtotal'), cur(P.total), 1) + '</dl></div>'
+        h += `<div class="py-3">${hd}<dl class="text-sm">` + row(t('matType'), MATS[v.mat][0]) + row(t('size'), sizeTxt(v)) + row(t('quantity'), L.qty.toLocaleString() + ' ' + t('pcs')) + row(t('completion'), t('days')[v.time]) + '</dl></div>'
       });
       $('#rows').innerHTML = h; $('#total').textContent = cur(tot);
-      $('#each').textContent = qty ? t('each')(V.length, qty.toLocaleString(), cur(tot / qty)) : '\u00a0';
-      const m = $('#msg'); m.classList.toggle('hidden', !bad.length); m.textContent = bad.length ? t('fixMsg')(bad.join(', ')) : '';
+            const m = $('#msg'); m.classList.toggle('hidden', !bad.length); m.textContent = bad.length ? (V.length > 1 ? t('fixMsg')(bad.join(', ')) : t('fixOne')) : '';
       $('#order').disabled = !!bad.length; $('#orderhint').textContent = bad.length ? t('orderHint') : '';
     }
     function paint() {
@@ -265,33 +280,27 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
       });
       return out;
     }
-    function orderText(files) {
-      const m = t('m'); let tot = 0, q = 0; const o = [m.head, m.intro, ''];
+    function orderText() {
+      const m = t('m'), money = n => cur(n).replace(' ', ''), cm = x => +(x / 10).toFixed(2) + 'cm';
+      let tot = 0; const o = [m.qhead(V.length === 1 ? MATS[V[0].mat][0] : ''), 'Menteri Printing'];
       V.forEach((v, i) => {
-        const L = v._L, P = v._P; tot += P.total; q += L.qty;
-        o.push(`*${t('sticker')} ${i + 1}*`, `• ${m.shape}: ${t('shapes')[v.shape]}`, `• ${m.size}: ${sizeTxt(v)}`, `• ${m.material}: ${MATS[v.mat][0]}`, `• ${m.laminate}: ${lamName(v.lam)}`, `• ${m.cutting}: ${CUTS[v.cut]}`, `• ${m.turnaround}: ${t('times')[v.time][0]} (${t('times')[v.time][1]})`, `• ${m.quantity}: ${L.qty.toLocaleString()} ${t('pcs')}`);
+        const L = v._L, [sw, sh] = dims(v); tot += v._P.total;
+        o.push('');
+        if (V.length > 1) o.push(`*${t('sticker')} ${i + 1}*`);
+        o.push(`${m.material}: Sticker ${MATS[v.mat][0]}`, `${m.size}: ${cm(sw)} x ${cm(sh)}`, `${m.quantity}: ${L.qty} pcs`, `${m.finishing}: ${lamName(v.lam)}`, `${m.cutShape}: ${t('shapes')[v.shape]}, ${CUTS[v.cut]}`, `${m.done}: ${t("times")[v.time][0]}`, `${m.design}: ${v.design === 'hire' ? m.hire : m.own}`);
         if (v.design === 'hire') {
-          o.push(`• ${m.design}: ${m.hire}`);
-          const brief = Object.entries(v.d).filter(([, x]) => x && x.trim()).map(([k, x]) => `   - ${briefLabel(k)}: ${x.trim()}`);
-          if (v.logo) brief.push(`   - ${m.logo}: ${v.logo.name}`);
-          if ((v.refs || []).length) brief.push(`   - ${m.refs}: ${v.refs.map(f => f.name).join(', ')}`);
-          if (brief.length) o.push(`• ${m.brief}:`, ...brief);
-        } else o.push(`• ${m.design}: ${v.fileObj ? m.own(v.fileObj.name) : m.ownLater}`);
-        o.push('• ' + m.layout(L.f.count.toLocaleString(), L.rot, L.need, L.extra.toLocaleString(), (L.need * L.f.count).toLocaleString()));
-        o.push(`• ${m.printing}: ${cur(P.print)}`);
-        if (P.lam) o.push(`• ${m.lam}: ${cur(P.lam)}`);
-        if (P.die) o.push(`• ${m.die}: ${cur(P.die)}`);
-        if (P.des) o.push(`• ${m.des}: ${cur(P.des)}`);
-        if (P.rush) o.push(`• ${t('surcharge')(tName(v.time))}: ${cur(P.rush)}`);
-        o.push(`• ${m.subtotal}: *${cur(P.total)}*`, '');
+          Object.entries(v.d).filter(([, x]) => x && x.trim()).forEach(([k, x]) => o.push(`   - ${briefLabel(k)}: ${x.trim()}`));
+          if (v.logo) o.push(`   - ${m.logo}: ${v.logo.name}`);
+          if ((v.refs || []).length) o.push(`   - ${m.refs}: ${v.refs.map(f => f.name).join(', ')}`);
+        }
       });
-      o.push(m.total(cur(tot)), t('each')(V.length, q.toLocaleString(), cur(tot / q)), '', m.files(CAN_PDF), ...files.map(f => '• ' + f.name), '', m.foot);
+      o.push('', m.total(money(tot)));
       return o.join('\n');
     }
     async function openOrder() {
       if (V.some(v => !(v._L.need > 0))) return;
       OF.forEach(f => [f.url, f.thumb].forEach(u => u && URL.revokeObjectURL(u)));
-      const files = orderFiles(), msg = orderText(files);
+      const files = orderFiles(), msg = orderText();
       $('#sum').textContent = msg; $('#wa').href = `https://wa.me/${WA}?text=${encodeURIComponent(msg)}`;
       $('#files').innerHTML = `<p class="col-span-3 text-sm text-mute">${t('preparing')}</p>`; $('#share').hidden = true; $('#dl').disabled = true; $('#sharehint').textContent = '';
       $('#ov').classList.replace('hidden', 'flex');

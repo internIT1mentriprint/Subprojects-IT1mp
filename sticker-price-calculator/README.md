@@ -6,23 +6,27 @@ It is a static site (HTML, CSS and plain JavaScript). It has no build step, no b
 
 ## Features
 
-- Several sticker variations in one quote, each with its own shape, size, material, laminate, cutting, turnaround and quantity
+- Step-by-step menu: sticker type, shape, size, quantity, laminate, cutting, turnaround, then upload or hire a designer. (Support for several variations in one quote is built in, but the "Add sticker variation" button is hidden for now.)
 - Round stickers are sized by radius; other shapes use width × height
 - Live preview of each sticker, with material and laminate effects
-- Price breakdown based on how many stickers fit on a 13 × 19 in print sheet
+- Price based on how many stickers fit on a 13 × 19 in print sheet, using the shop's customer price-per-sheet table. The customer sees only the total plus material, size, quantity and completion time
 - Customers can upload their own design (JPG, PNG or PDF, max 10 MB), or hire a designer and describe the design they want
-- **Order via WhatsApp**: opens a chat with the shop that already contains the full quote. The previews, sheet layouts and uploaded files are packed as lossless PDF documents, so WhatsApp does not compress them
+- **Order via WhatsApp**: opens a chat with the shop that already contains a short quote (material, size, quantity, finishing, cutting, completion, design and total). The previews, sheet layouts and uploaded files are packed as lossless PDF documents, so WhatsApp does not compress them
 - English / Bahasa Melayu switch and a light / dark theme switch, both remembered in the browser
 
 ## Folder layout
 
 ```
 sticker-price-calculator/
-├── index.html        page structure
-├── css/style.css     theme colours and component styles
-├── js/i18n.js        all customer-facing text, English and Malay
-├── js/script.js      pricing, previews, order message and PDF packing
-└── img/              Menteri Printing logos
+├── index.html             page structure
+├── css/style.css          theme colours, component styles, font setup
+├── css/tailwind.css       compiled Tailwind utilities (generated, do not edit)
+├── css/tailwind.src.css   Tailwind input file
+├── tailwind.config.js     Tailwind settings, with the rebuild command
+├── js/i18n.js             all customer-facing text, English and Malay
+├── js/script.js           pricing, previews, order message and PDF packing
+├── fonts/                 Montserrat (woff2) and its licence, OFL.txt
+└── img/                   Menteri Printing logos
 ```
 
 ## Running it locally
@@ -35,7 +39,17 @@ py -m http.server 8765
 
 Then open http://localhost:8765. Opening `index.html` directly from disk also mostly works, but a local server is closer to how it runs in production.
 
-The page loads Tailwind CSS and the Plus Jakarta Sans font from the internet, so it needs a connection.
+The page is fully self-contained: the stylesheet and the Montserrat font are served from this folder, so it loads nothing from other websites. The only outside link is WhatsApp, when the customer places an order.
+
+## Changing the styling
+
+`css/tailwind.css` is generated. After adding or changing Tailwind classes in `index.html` or `js/*.js`, rebuild it from this folder (needs Node.js):
+
+```
+npx tailwindcss@3.4.17 -c tailwind.config.js -i css/tailwind.src.css -o css/tailwind.css --minify
+```
+
+After any change, raise the `?v=` number on the CSS and JS links in `index.html` so returning visitors load the new files.
 
 ## Testing on a phone
 
@@ -49,9 +63,9 @@ On the same Wi-Fi, open `http://<this-PC's-IP>:8765` on the phone. The **Share f
 | What | Where |
 |---|---|
 | WhatsApp number orders go to | `WA` in `js/script.js` (international format, digits only) |
-| Material base prices per sheet | `BASE` in `js/script.js` |
-| Quantity discount tiers (by sheet count) | `FACT` in `js/script.js` |
-| Laminate / die-cut price per sheet, designer fee, minimum quantity, minimum size | `LAMP`, `DIEP`, `DESP`, `MINQ`, `MINMM` in `js/script.js` |
+| Price per sheet, plain and with laminate (from the customer price sheet) | `SHEET` in `js/script.js` |
+| Sheet-count tiers, and which price column each material uses | `TIERS`, `GROUP` in `js/script.js` |
+| Die-cut price per sheet, designer fee, minimum quantity, minimum size | `DIEP`, `DESP`, `MINQ`, `MINMM` in `js/script.js` |
 | Rush surcharges | `TIMES` in `js/script.js` |
 | Sheet size and margin | `PAPER` and `M` in `js/script.js` |
 | Any wording, in either language | `js/i18n.js` |
