@@ -207,7 +207,7 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
     document.addEventListener('dragleave', e => {const d = e.target.closest('.drop'); if (d) d.classList.remove('over')});
     document.addEventListener('drop', e => {const d = e.target.closest('.drop'); if (!d) return; e.preventDefault(); d.classList.remove('over'); const v = vOf(d); if (v) loadFile(v, e.dataTransfer.files[0], d.closest('.var'))});
     /* order via WhatsApp */
-    const WA = '60166824754', esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+    const WA = '60196366181', esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
     const briefLabel = k => {const n = /^n(\d)$/.exec(k), p = n ? PANELS[n[1]] : PANELS.find(q => q[1].includes(k)); return p ? t('panels')[p[0]] + ' – ' + (n ? t('notesLabel') : t('fields')[k][0].toLowerCase()) : k};
     const toBlob = c => new Promise(r => c.toBlob(r, 'image/png'));
     const safe = n => n.replace(/[^\w.\-]+/g, '_');
