@@ -12,9 +12,42 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
          3 sheets = midpoint of 2 and 4, 501+ = the 401-500 price, laminate = silver + the WPP laminate difference */
       SILVER:     [[19.8, 17.82, 16.17, 14.52, 13.17, 11.22, 10.89, 10.56, 10.23, 9.9, 9.42, 9.24, 9.09, 8.91, 8.76, 8.58, 8.43, 8.25, 8.1, 7.92, 7.77, 7.59, 7.44, 7.26, 7.11, 6.93, 6.78, 6.6, 6.45, 6.45, 6.45, 6.45, 6.45]]
     };
-    SHEET.SILVER[1] = SHEET.SILVER[0].map((x, i) => +(x + SHEET.WPP[1][i] - SHEET.WPP[0][i]).toFixed(3));
-    /* which price column each material uses (Gold and Craft are not in the sheet) */
+    /* which per-sheet column each material uses. Since v3.1 the per-sheet table is only used for
+       Silver / Gold (stand-in price) and for the laminate add-on (laminated rate - plain rate) */
     const GROUP = {MIRRORKOTE: 'MIRRORKOTE', SYNTHETIC: 'WPP', TRANSPARENT: 'WPP', SILVER: 'SILVER', GOLD: 'SILVER', CRAFT: 'WPP'};
+    /* Silver and Gold are never laminated */
+    const NOLAM = {SILVER: 1, GOLD: 1};
+    /* Selling price (HARGA JUAL, RM) by size and quantity, from HARGA BARU STICKER.xlsx.
+       WPP = White PP sheet, used for Synthetic and Transparent (and Craft, as before).
+       Each row: [width cm, height cm, price at each QTYS step]. */
+    const QTYS = [100, 300, 500, 1000, 2000, 3000];
+    const PRICES = {
+      MIRRORKOTE: [[3, 3, 36, 40, 42, 52, 66, 82], [4, 4, 48, 54, 60, 74, 106, 130], [5, 5, 48, 58, 66, 86, 135, 189], [6, 6, 50, 64, 80, 110, 185, 239],
+        [7, 7, 56, 72, 92, 138, 255, 369], [8, 8, 60, 92, 120, 205, 389, 559], [9, 9, 60, 95, 125, 209, 395, 575], [10, 10, 64, 102, 136, 249, 479, 699],
+        [4, 6, 50, 58, 66, 86, 124, 169], [5, 7, 52, 64, 74, 106, 179, 249], [5, 8, 54, 70, 86, 126, 225, 355], [6, 8, 56, 58, 98, 150, 279, 415]],
+      WPP: [[3, 3, 48, 56, 60, 76, 104, 134], [4, 4, 52, 62, 74, 100, 189, 225], [5, 5, 52, 70, 86, 124, 225, 315], [6, 6, 56, 82, 110, 179, 325, 439],
+        [7, 7, 66, 98, 134, 239, 469, 695], [8, 8, 74, 134, 199, 375, 725, 1069], [9, 9, 74, 134, 198, 379, 735, 1099], [10, 10, 82, 154, 239, 459, 889, 1329],
+        [4, 6, 54, 70, 86, 124, 215, 315], [5, 7, 58, 82, 102, 165, 315, 459], [5, 8, 62, 94, 124, 225, 415, 619], [6, 8, 66, 108, 146, 279, 515, 759]]
+    };
+    const PTAB = {MIRRORKOTE: 'MIRRORKOTE', SYNTHETIC: 'WPP', TRANSPARENT: 'WPP', CRAFT: 'WPP'};
+    /* price of one sheet row at any quantity: straight line between the quantity steps,
+       below 100 pcs = the 100 pcs price, above 3000 pcs = continues at the 2000 -> 3000 rate */
+    const atQty = (p, q) => {
+      if (q <= QTYS[0]) return p[0];
+      const n = QTYS.length - 1; let i = QTYS.findIndex(x => q <= x); if (i < 0) i = n;
+      return p[i - 1] + (q - QTYS[i - 1]) * (p[i] - p[i - 1]) / (QTYS[i] - QTYS[i - 1]);
+    };
+    /* base price for a w x h cm sticker: a size in the sheet (either way round) uses its own row;
+       any other size sits between the two square sizes around its area (e.g. 5.5 x 5.5 cm is between 5x5 and 6x6).
+       Smaller than 3x3 = the 3x3 price; larger than 10x10 continues at the 9x9 -> 10x10 rate. */
+    function tablePrice(tab, w, h, q) {
+      const rows = PRICES[tab], ex = rows.find(r => (Math.abs(r[0] - w) < 1e-6 && Math.abs(r[1] - h) < 1e-6) || (Math.abs(r[0] - h) < 1e-6 && Math.abs(r[1] - w) < 1e-6));
+      if (ex) return atQty(ex.slice(2), q);
+      const sq = rows.filter(r => r[0] === r[1]).map(r => [r[0] * r[1], atQty(r.slice(2), q)]), A = w * h, n = sq.length - 1;
+      if (A <= sq[0][0]) return sq[0][1];
+      let i = sq.findIndex(s => A <= s[0]); if (i < 0) i = n;
+      return sq[i - 1][1] + (A - sq[i - 1][0]) * (sq[i][1] - sq[i - 1][1]) / (sq[i][0] - sq[i - 1][0]);
+    }
     const MATS = {MIRRORKOTE: ['MirrorKote', 'linear-gradient(135deg,#fff,#e4e7ec)'], SYNTHETIC: ['Synthetic', 'linear-gradient(135deg,#eef4fb,#cdd8e6)'], TRANSPARENT: ['Transparent', 'conic-gradient(#ccc 25%,#fff 0 50%,#ccc 0 75%,#fff 0) 0 0/10px 10px'], GOLD: ['Gold', 'linear-gradient(135deg,#fff1b0,#d4a72c,#f2d675)'], SILVER: ['Silver', 'linear-gradient(135deg,#f4f5f7,#9aa0a8,#e9ebee)'], CRAFT: ['Craft', '#b98a5b']};
     const LAMS = {none: null, gloss: 'Gloss', matte: 'Matte'}, CUTS = {kiss: 'Kiss-cut', die: 'Die-cut'}, lamName = k => LAMS[k] || t('noLam');
     const DIEP = .5, DESP = 30, MINQ = 10, MINMM = 10;
@@ -23,12 +56,14 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
     const SHAPES = [['square', SV('<rect x="4" y="4" width="16" height="16"/>')], ['round', SV('<circle cx="12" cy="12" r="8"/>')], ['oval', SV('<ellipse cx="12" cy="12" rx="9" ry="6"/>')], ['custom', SV('<path d="M12 3c3 0 3 3 6 3s3 4 1 6-1 5-4 6-4 3-6 2-4-2-4-5 0-4-1-6 2-6 8-6z"/>')]];
     const PANELS = [['main', ['colour', 'pattern', 'wording', 'logo']], ['bg', ['bgc', 'bgp']], ['border', ['bdc', 'bds']], ['extras', ['qr']]];
     let V = [], uid = 0;
-    const mk = () => ({id: ++uid, shape: 'square', w: 50, h: 50, uw: 'mm', uh: 'mm', r: 50, ur: 'mm', mat: 'MIRRORKOTE', lam: 'none', cut: 'kiss', time: 'normal', qty: 1000, design: 'upload', img: null, file: '', d: {}});
+    const mk = () => ({id: ++uid, shape: 'square', w: 50, h: 50, uw: 'mm', uh: 'mm', dia: 50, ud: 'mm', mat: 'MIRRORKOTE', lam: 'none', cut: 'kiss', time: 'normal', qty: 1000, design: 'upload', img: null, file: '', d: {}});
     const cur = n => 'RM ' + Number(n || 0).toLocaleString('en-MY', {minimumFractionDigits: 2, maximumFractionDigits: 2});
     const mm = (v, u) => {v = Number(v) || 0; return u === 'cm' ? v * 10 : u === 'in' ? v * 25.4 : v};
-    /* Round stickers are sized by radius; every other shape by width x height */
-    const dims = v => v.shape === 'round' ? [2 * mm(v.r, v.ur), 2 * mm(v.r, v.ur)] : [mm(v.w, v.uw), mm(v.h, v.uh)];
-    const sizeTxt = v => v.shape === 'round' ? t('radiusTxt')(v.r, +(2 * (Number(v.r) || 0)).toFixed(2), v.ur) : `${v.w} ${v.uw} × ${v.h} ${v.uh}`;
+    /* Round stickers are sized by diameter; every other shape by width x height */
+    const dims = v => v.shape === 'round' ? [mm(v.dia, v.ud), mm(v.dia, v.ud)] : [mm(v.w, v.uw), mm(v.h, v.uh)];
+    /* size exactly as the customer typed it, in their own units: "Diameter 5.5 cm", "2 x 3 in", "50 mm x 2 in" */
+    const num = x => +(Number(x) || 0).toFixed(3);
+    const sizeTxt = (v, x = '×') => v.shape === 'round' ? `${t('dia')} ${num(v.dia)} ${v.ud}` : v.uw === v.uh ? `${num(v.w)} ${x} ${num(v.h)} ${v.uw}` : `${num(v.w)} ${v.uw} ${x} ${num(v.h)} ${v.uh}`;
     const btn = (k, v, inner, cls = '') => `<button type="button" data-k="${k}" data-v="${v}" class="opt p-3 ${cls}">${inner}</button>`;
     const sec = (n, t, body) => `<section class="card p-5"><h3 class="font-bold text-lg flex items-center gap-3"><span class="num">${n}</span>${t}</h3>${body}</section>`;
     
@@ -41,9 +76,9 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
   <p class="verr text-sm font-medium rounded-xl p-3 hidden" style="background:var(--accsoft)"></p>
   ${sec(1, t('material'), g('mat', MATS, 'grid-cols-2 sm:grid-cols-3', (m, k) => `<div class="sw" style="background:${m[1]}"></div><span class="text-sm font-semibold">${m[0]}</span>${t('matDesc')[k].map(x => `<span class="block text-xs text-mute">${x}</span>`).join('')}`))}
   ${sec(2, t('shape'), `<div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">${SHAPES.map(s => btn('shape', s[0], s[1] + `<span class="text-sm font-medium block">${t('shapes')[s[0]]}</span>${s[0] === 'custom' ? `<span class="block text-xs text-mute">${t('followShape')}</span>` : ''}`)).join('')}</div><p class="chint hidden text-sm text-mute mt-3">${t('customHint')}</p>`)}
-  ${sec(3, t('size'), `<div class="rbox mt-4 sm:w-1/2"><label class="text-sm font-medium">${t('radius')}<div class="flex gap-2 mt-1"><input data-i="r" type="number" inputmode="decimal" min="0" step="any" value="${v.r}" class="fld">${un('ur', v.ur)}</div></label><p class="text-xs text-mute mt-1">${t('radiusHelp')}</p></div><div class="whbox mt-4 grid sm:grid-cols-2 gap-4"><div><label class="text-sm font-medium">${t('width')}<div class="flex gap-2 mt-1"><input data-i="w" type="number" inputmode="decimal" min="0" step="any" value="${v.w}" class="fld">${un('uw', v.uw)}</div></label></div><div><label class="text-sm font-medium">${t('height')}<div class="flex gap-2 mt-1"><input data-i="h" type="number" inputmode="decimal" min="0" step="any" value="${v.h}" class="fld">${un('uh', v.uh)}</div></label></div></div><p class="minhint text-sm font-medium mt-3 rounded-lg px-3 py-2" style="background:var(--bg)"></p>`)}
+  ${sec(3, t('size'), `<div class="rbox mt-4 sm:w-1/2"><label class="text-sm font-medium">${t('dia')}<div class="flex gap-2 mt-1"><input data-i="dia" type="number" inputmode="decimal" min="0" step="any" value="${v.dia}" class="fld">${un('ud', v.ud)}</div></label><p class="text-xs text-mute mt-1">${t('diaHelp')}</p></div><div class="whbox mt-4 grid sm:grid-cols-2 gap-4"><div><label class="text-sm font-medium">${t('width')}<div class="flex gap-2 mt-1"><input data-i="w" type="number" inputmode="decimal" min="0" step="any" value="${v.w}" class="fld">${un('uw', v.uw)}</div></label></div><div><label class="text-sm font-medium">${t('height')}<div class="flex gap-2 mt-1"><input data-i="h" type="number" inputmode="decimal" min="0" step="any" value="${v.h}" class="fld">${un('uh', v.uh)}</div></label></div></div><p class="minhint text-sm font-medium mt-3 rounded-lg px-3 py-2" style="background:var(--bg)"></p>`)}
   ${sec(4, t('quantity'), `<div class="mt-4 flex items-center gap-3"><div class="flex"><button type="button" data-q="-1" class="opt rounded-r-none px-4 text-xl" aria-label="${t('decrease')}">−</button><input data-i="qty" type="number" inputmode="numeric" min="${MINQ}" step="1" value="${v.qty}" class="fld text-center font-semibold" style="width:110px;border-radius:0" aria-label="${t('quantity')}"><button type="button" data-q="1" class="opt rounded-l-none px-4 text-xl" aria-label="${t('increase')}">+</button></div><span class="text-mute">${t('pieces')}</span></div><p class="text-xs text-mute mt-2">${t('minQty')(MINQ)}</p>`)}
-  ${sec(5, t('laminate'), g('lam', LAMS, 'grid-cols-3', (l, k) => `<span class="text-sm font-semibold block py-1">${lamName(k)}</span>`) + `<p class="text-xs text-mute mt-2">${t('lamDesc')}</p>`)}
+  ${sec(5, t('laminate'), g('lam', LAMS, 'grid-cols-3', (l, k) => `<span class="text-sm font-semibold block py-1">${lamName(k)}</span>`) + `<p class="text-xs text-mute mt-2">${t('lamDesc')}</p><p class="lamna hidden text-sm font-medium mt-2 rounded-lg px-3 py-2" style="background:var(--bg)">${t('lamNA')}</p>`)}
   ${sec(6, t('cutting'), g('cut', CUTS, 'grid-cols-2', (c, k) => `<span class="font-semibold text-sm block">${c}</span><span class="text-xs text-mute">${t('cutSub')[k]}</span>`))}
   ${sec(7, t('time'), g('time', TIMES, 'sm:grid-cols-3', (x, k) => `<span class="font-semibold block">${t('times')[k][0]}</span>${t('times')[k][1] ? `<span class="text-xs text-mute">${t('times')[k][1]}</span>` : ''}`))}
   ${sec(8, t('designSec'), `<div class="mt-4 grid sm:grid-cols-2 gap-3">${btn('design', 'upload', `<span class="font-semibold">${t('upload')}</span><span class="block text-xs text-mute">${t('uploadSub')}</span>`, 'py-4')}${btn('design', 'hire', `<span class="font-semibold">${t('hire')}</span><span class="block text-xs text-mute">${t('hireSub')}</span>`, 'py-4')}</div>
@@ -72,7 +107,8 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
       const need = Math.ceil(qty / f.count); return {...L, need, extra: need * f.count - qty};
     }
     function price(v, L) {
-      const r = rate(v.mat, L.need), print = r * L.need, lam = v.lam === 'none' ? 0 : (rate(v.mat, L.need, 1) - r) * L.need, die = v.cut === 'die' ? DIEP * L.need : 0, des = v.design === 'hire' ? DESP : 0, sub = print + lam + die + des, rush = sub * TIMES[v.time];
+      const r = rate(v.mat, L.need), tab = PTAB[v.mat], print = tab ? +tablePrice(tab, L.sw / 10, L.sh / 10, L.qty).toFixed(2) : r * L.need,
+        lam = v.lam === 'none' || NOLAM[v.mat] ? 0 : (rate(v.mat, L.need, 1) - r) * L.need, die = v.cut === 'die' ? DIEP * L.need : 0, des = v.design === 'hire' ? DESP : 0, sub = print + lam + die + des, rush = sub * TIMES[v.time];
       return {print, lam, die, des, rush, total: sub + rush};
     }
     /* sticker rendering */
@@ -150,12 +186,14 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
       });
       $('#rows').innerHTML = h; $('#total').textContent = cur(tot);
             const m = $('#msg'); m.classList.toggle('hidden', !bad.length); m.textContent = bad.length ? (V.length > 1 ? t('fixMsg')(bad.join(', ')) : t('fixOne')) : '';
-      $('#order').disabled = !!bad.length; $('#orderhint').textContent = bad.length ? t('orderHint') : '';
+      $('#order').disabled = $('#morder').disabled = !!bad.length; $('#orderhint').textContent = bad.length ? t('orderHint') : '';
+      $('#mtotal').textContent = cur(tot);
     }
     function paint() {
       document.querySelectorAll('.var').forEach(el => {
         const v = V.find(x => x.id == el.dataset.vid); if (!v) return;
         el.querySelectorAll('[data-k]').forEach(b => {const on = String(v[b.dataset.k]) === b.dataset.v; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on)});
+        const nl = !!NOLAM[v.mat]; el.querySelectorAll('[data-k="lam"]:not([data-v="none"])').forEach(b => b.disabled = nl); el.querySelector('.lamna').classList.toggle('hidden', !nl);
         el.querySelector('.up').hidden = v.design !== 'upload'; el.querySelector('.hire').hidden = v.design !== 'hire'; el.querySelector('.chint').classList.toggle('hidden', v.shape !== 'custom');
         const rd = v.shape === 'round'; el.querySelector('.rbox').hidden = !rd; el.querySelector('.whbox').hidden = rd;
         el.querySelector('.minhint').textContent = t(rd ? 'minRound' : 'minRect')
@@ -178,12 +216,13 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
       if (b.id === 'theme') return toggleTheme();
       if (b.id === 'add') return addVar();
       if (b.id === 'close') return $('#ov').classList.replace('flex', 'hidden');
-      if (b.id === 'order') return openOrder();
+      if (b.id === 'order' || b.id === 'morder') return openOrder();
+      if (b.id === 'mtot') return $('#est').scrollIntoView({behavior: 'smooth', block: 'start'});
       if (b.id === 'share') return shareFiles();
       if (b.id === 'dl') return downloadAll();
       if (b.id === 'copy') return navigator.clipboard.writeText($('#sum').textContent).then(() => {b.textContent = t('copied'); setTimeout(() => b.textContent = t('copy'), 1500)});
       const v = vOf(b); if (!v) return;
-      if (b.dataset.k) {v[b.dataset.k] = b.dataset.v; update()}
+      if (b.dataset.k) {v[b.dataset.k] = b.dataset.v; if (NOLAM[v.mat]) v.lam = 'none'; update()}
       else if (b.dataset.q) {v.qty = Math.max(MINQ, (Number(v.qty) || 0) + Number(b.dataset.q)); b.closest('section').querySelector('[data-i=qty]').value = v.qty; update()}
       else if ('rm' in b.dataset) {document.querySelector(`.var[data-vid="${v.id}"]`).remove(); V = V.filter(x => x !== v); renderRight(); renumber(); update()}
       else if (b.classList.contains('expand')) {const ds = [...b.closest('.hire').querySelectorAll('details')], all = ds.every(d => d.open); ds.forEach(d => d.open = !all); b.textContent = t(all ? 'expand' : 'collapse')}
@@ -207,7 +246,7 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
     document.addEventListener('dragleave', e => {const d = e.target.closest('.drop'); if (d) d.classList.remove('over')});
     document.addEventListener('drop', e => {const d = e.target.closest('.drop'); if (!d) return; e.preventDefault(); d.classList.remove('over'); const v = vOf(d); if (v) loadFile(v, e.dataTransfer.files[0], d.closest('.var'))});
     /* order via WhatsApp */
-    const WA = '60166824754', esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+    const WA = '60196366181', esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
     const briefLabel = k => {const n = /^n(\d)$/.exec(k), p = n ? PANELS[n[1]] : PANELS.find(q => q[1].includes(k)); return p ? t('panels')[p[0]] + ' – ' + (n ? t('notesLabel') : t('fields')[k][0].toLowerCase()) : k};
     const toBlob = c => new Promise(r => c.toBlob(r, 'image/png'));
     const safe = n => n.replace(/[^\w.\-]+/g, '_');
@@ -281,13 +320,13 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
       return out;
     }
     function orderText() {
-      const m = t('m'), money = n => cur(n).replace(' ', ''), cm = x => +(x / 10).toFixed(2) + 'cm';
+      const m = t('m'), money = n => cur(n).replace(' ', '');
       let tot = 0; const o = [m.qhead(V.length === 1 ? MATS[V[0].mat][0] : ''), 'Menteri Printing'];
       V.forEach((v, i) => {
-        const L = v._L, [sw, sh] = dims(v); tot += v._P.total;
+        const L = v._L; tot += v._P.total;
         o.push('');
         if (V.length > 1) o.push(`*${t('sticker')} ${i + 1}*`);
-        o.push(`${m.material}: Sticker ${MATS[v.mat][0]}`, `${m.size}: ${cm(sw)} x ${cm(sh)}`, `${m.quantity}: ${L.qty} pcs`, `${m.finishing}: ${lamName(v.lam)}`, `${m.cutShape}: ${t('shapes')[v.shape]}, ${CUTS[v.cut]}`, `${m.done}: ${t("times")[v.time][0]}`, `${m.design}: ${v.design === 'hire' ? m.hire : m.own}`);
+        o.push(`${m.material}: Sticker ${MATS[v.mat][0]}`, `${m.size}: ${sizeTxt(v, 'x')}`, `${m.quantity}: ${L.qty} pcs`, `${m.finishing}: ${lamName(v.lam)}`, `${m.cutShape}: ${t('shapes')[v.shape]}, ${CUTS[v.cut]}`, `${m.done}: ${t("times")[v.time][0]}`, `${m.design}: ${v.design === 'hire' ? m.hire : m.own}`);
         if (v.design === 'hire') {
           Object.entries(v.d).filter(([, x]) => x && x.trim()).forEach(([k, x]) => o.push(`   - ${briefLabel(k)}: ${x.trim()}`));
           if (v.logo) o.push(`   - ${m.logo}: ${v.logo.name}`);
@@ -365,5 +404,7 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
       paintTheme();
     }
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintTheme);
+    /* phones: the bottom bar slides away once the full Order section at the bottom of the page is on screen */
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => $('#mbar').classList.toggle('off', es[0].isIntersecting)).observe($('#ordersec'));
     applyStatic();
     addVar(true); document.fonts && document.fonts.ready.then(update);
