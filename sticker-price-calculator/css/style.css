@@ -229,3 +229,33 @@
 .seg:hover {
   border-color: var(--acc)
 }
+
+/* laminate choices locked for Silver / Gold */
+.opt:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+  border-color: var(--line)
+}
+
+/* desktop: Order section under the form, preview + estimate column spans both rows */
+@media (min-width:1024px) {
+  #ordersec {grid-column: 1; grid-row: 2}
+  #side {grid-column: 2; grid-row: 1 / span 2}
+}
+
+/* phones / tablets: sticky bottom bar with the live total and the WhatsApp order button */
+.mbar {display: none}
+@media (max-width:1023.98px) {
+  .mbar {
+    display: flex; align-items: center; gap: .75rem;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom, 0px));
+    background: var(--card); border-top: 1px solid var(--line);
+    box-shadow: 0 -6px 18px rgba(16, 24, 40, .12);
+    transition: transform .2s
+  }
+  .mbar.off {transform: translateY(110%)}
+  .mbar-tot {flex: 1; min-width: 0; text-align: left; color: var(--mute)}
+  #morder {flex: 0 0 auto; min-width: 9rem}
+  body {padding-bottom: 6.5rem}
+}
