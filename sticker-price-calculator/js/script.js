@@ -52,6 +52,9 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
     const LAMS = {none: null, gloss: 'Gloss', matte: 'Matte'}, CUTS = {kiss: 'Kiss-cut', die: 'Die-cut'}, lamName = k => LAMS[k] || t('noLam');
     const DIEP = .5, DESP = 30, MINQ = 10, MINMM = 10;
     const TIMES = {normal: 0, next: .3, urgent: .5};
+    /* logistics is one choice per order (shared by all variations); postage fee is not priced yet */
+    const SHIPS = ['pickup', 'post'];
+    let ship = 'pickup';
     const SV = d => `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" class="mx-auto mb-1">${d}</svg>`;
     const SHAPES = [['square', SV('<rect x="4" y="4" width="16" height="16"/>')], ['round', SV('<circle cx="12" cy="12" r="8"/>')], ['oval', SV('<ellipse cx="12" cy="12" rx="9" ry="6"/>')], ['custom', SV('<path d="M12 3c3 0 3 3 6 3s3 4 1 6-1 5-4 6-4 3-6 2-4-2-4-5 0-4-1-6 2-6 8-6z"/>')]];
     const PANELS = [['main', ['colour', 'pattern', 'wording', 'logo']], ['bg', ['bgc', 'bgp']], ['border', ['bdc', 'bds']], ['extras', ['qr']]];
@@ -81,7 +84,8 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
   ${sec(5, t('laminate'), g('lam', LAMS, 'grid-cols-3', (l, k) => `<span class="text-sm font-semibold block py-1">${lamName(k)}</span>`) + `<p class="text-xs text-mute mt-2">${t('lamDesc')}</p><p class="lamna hidden text-sm font-medium mt-2 rounded-lg px-3 py-2" style="background:var(--bg)">${t('lamNA')}</p>`)}
   ${sec(6, t('cutting'), g('cut', CUTS, 'grid-cols-2', (c, k) => `<span class="font-semibold text-sm block">${c}</span><span class="text-xs text-mute">${t('cutSub')[k]}</span>`))}
   ${sec(7, t('time'), g('time', TIMES, 'sm:grid-cols-3', (x, k) => `<span class="font-semibold block">${t('times')[k][0]}</span>${t('times')[k][1] ? `<span class="text-xs text-mute">${t('times')[k][1]}</span>` : ''}`))}
-  ${sec(8, t('designSec'), `<div class="mt-4 grid sm:grid-cols-2 gap-3">${btn('design', 'upload', `<span class="font-semibold">${t('upload')}</span><span class="block text-xs text-mute">${t('uploadSub')}</span>`, 'py-4')}${btn('design', 'hire', `<span class="font-semibold">${t('hire')}</span><span class="block text-xs text-mute">${t('hireSub')}</span>`, 'py-4')}</div>
+  ${sec(8, t('logistics'), `<div class="mt-4 grid grid-cols-2 gap-3">${SHIPS.map(k => btn('ship', k, `<span class="font-semibold text-sm block">${t('ships')[k][0]}</span><span class="block text-xs text-mute leading-snug">${t('ships')[k][1]}</span>`)).join('')}</div><p class="shipnote hidden text-sm font-medium mt-3 rounded-lg px-3 py-2" style="background:var(--bg)">${t('shipNote')}</p>`)}
+  ${sec(9, t('designSec'), `<div class="mt-4 grid sm:grid-cols-2 gap-3">${btn('design', 'upload', `<span class="font-semibold">${t('upload')}</span><span class="block text-xs text-mute">${t('uploadSub')}</span>`, 'py-4')}${btn('design', 'hire', `<span class="font-semibold">${t('hire')}</span><span class="block text-xs text-mute">${t('hireSub')}</span>`, 'py-4')}</div>
     <div class="up mt-4"><label class="drop block p-6 text-center cursor-pointer"><input data-file type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" class="sr-only"><span class="block font-semibold">${t('drop')}</span><span class="block text-sm text-mute mt-1">${t('dropSub')}</span><span class="fname block text-sm font-semibold mt-2" style="color:var(--acc)"></span></label><p class="ferr text-sm mt-2" style="color:var(--acc)"></p><p class="text-xs text-mute mt-2">${t('upNote')}</p></div>
     <div class="hire mt-4" hidden><div class="flex items-end justify-between gap-3"><div><p class="font-bold">${t('describe')} <span class="text-mute font-normal">${t('optional')}</span></p><p class="text-sm text-mute">${t('clickPart')}</p></div><button type="button" class="expand opt px-3 py-2 text-sm shrink-0">${t('expand')}</button></div>
     <div class="mt-3 space-y-2">${PANELS.map((p, i) => `<details class="opt text-left" ${i ? '' : 'open'}><summary class="p-3 flex justify-between font-semibold">${t('panels')[p[0]]}<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary><div class="p-3 pt-0 grid sm:grid-cols-2 gap-3">${p[1].map(fld).join('')}<label class="text-sm font-medium sm:col-span-2">${t('notes')}<textarea data-f="n${i}" rows="2" placeholder="${t('notesPh')}" class="fld mt-1"></textarea></label></div></details>`).join('')}</div>
@@ -184,6 +188,7 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
         const P = v._P;
         h += `<div class="py-3">${hd}<dl class="text-sm">` + row(t('matType'), MATS[v.mat][0]) + row(t('size'), sizeTxt(v)) + row(t('quantity'), L.qty.toLocaleString() + ' ' + t('pcs')) + row(t('completion'), t('days')[v.time]) + '</dl></div>'
       });
+      if (V.some(v => v._L.need > 0)) h += `<div class="py-3"><dl class="text-sm">${row(t('logistics'), t('shipTxt')[ship])}</dl></div>`;
       $('#rows').innerHTML = h; $('#total').textContent = cur(tot);
             const m = $('#msg'); m.classList.toggle('hidden', !bad.length); m.textContent = bad.length ? (V.length > 1 ? t('fixMsg')(bad.join(', ')) : t('fixOne')) : '';
       $('#order').disabled = $('#morder').disabled = !!bad.length; $('#orderhint').textContent = bad.length ? t('orderHint') : '';
@@ -192,8 +197,8 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
     function paint() {
       document.querySelectorAll('.var').forEach(el => {
         const v = V.find(x => x.id == el.dataset.vid); if (!v) return;
-        el.querySelectorAll('[data-k]').forEach(b => {const on = String(v[b.dataset.k]) === b.dataset.v; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on)});
-        const nl = !!NOLAM[v.mat]; el.querySelectorAll('[data-k="lam"]:not([data-v="none"])').forEach(b => b.disabled = nl); el.querySelector('.lamna').classList.toggle('hidden', !nl);
+        el.querySelectorAll('[data-k]').forEach(b => {const on = String(b.dataset.k === 'ship' ? ship : v[b.dataset.k]) === b.dataset.v; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on)});
+        const nl = !!NOLAM[v.mat]; el.querySelectorAll('[data-k="lam"]:not([data-v="none"])').forEach(b => b.disabled = nl); el.querySelector('.lamna').classList.toggle('hidden', !nl); el.querySelector('.shipnote').classList.toggle('hidden', ship !== 'post');
         el.querySelector('.up').hidden = v.design !== 'upload'; el.querySelector('.hire').hidden = v.design !== 'hire'; el.querySelector('.chint').classList.toggle('hidden', v.shape !== 'custom');
         const rd = v.shape === 'round'; el.querySelector('.rbox').hidden = !rd; el.querySelector('.whbox').hidden = rd;
         el.querySelector('.minhint').textContent = t(rd ? 'minRound' : 'minRect')
@@ -222,7 +227,8 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
       if (b.id === 'dl') return downloadAll();
       if (b.id === 'copy') return navigator.clipboard.writeText($('#sum').textContent).then(() => {b.textContent = t('copied'); setTimeout(() => b.textContent = t('copy'), 1500)});
       const v = vOf(b); if (!v) return;
-      if (b.dataset.k) {v[b.dataset.k] = b.dataset.v; if (NOLAM[v.mat]) v.lam = 'none'; update()}
+      if (b.dataset.k === 'ship') {ship = b.dataset.v; update()}
+      else if (b.dataset.k) {v[b.dataset.k] = b.dataset.v; if (NOLAM[v.mat]) v.lam = 'none'; update()}
       else if (b.dataset.q) {v.qty = Math.max(MINQ, (Number(v.qty) || 0) + Number(b.dataset.q)); b.closest('section').querySelector('[data-i=qty]').value = v.qty; update()}
       else if ('rm' in b.dataset) {document.querySelector(`.var[data-vid="${v.id}"]`).remove(); V = V.filter(x => x !== v); renderRight(); renumber(); update()}
       else if (b.classList.contains('expand')) {const ds = [...b.closest('.hire').querySelectorAll('details')], all = ds.every(d => d.open); ds.forEach(d => d.open = !all); b.textContent = t(all ? 'expand' : 'collapse')}
@@ -333,7 +339,7 @@ const PAPER = {w: 330.2, h: 482.6}, M = 8, $ = s => document.querySelector(s);
           if ((v.refs || []).length) o.push(`   - ${m.refs}: ${v.refs.map(f => f.name).join(', ')}`);
         }
       });
-      o.push('', m.total(money(tot)));
+      o.push('', `${m.logistics}: ${t('shipTxt')[ship]}`, '', m.total(money(tot)));
       return o.join('\n');
     }
     async function openOrder() {
