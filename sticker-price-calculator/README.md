@@ -6,12 +6,13 @@ It is a static site (HTML, CSS and plain JavaScript). It has no backend and no d
 
 ## Features
 
-- Step-by-step menu: sticker type, shape, size, quantity, laminate, cutting, turnaround, then upload or hire a designer. (Support for several variations in one quote is built in, but the "Add sticker variation" button is hidden for now.)
+- Step-by-step menu: sticker type, shape, size, quantity, laminate, cutting, turnaround, logistics (self-pickup or postage), then upload or hire a designer, and order (10 steps). (Support for several variations in one quote is built in, but the "Add sticker variation" button is hidden for now.)
 - Round stickers are sized by diameter; other shapes use width × height. Silver and Gold stickers cannot be laminated
+- Logistics: self-pickup (default, free) or postage. The postage fee is not priced yet, so it shows as "to be confirmed" and the customer sends the delivery address in the WhatsApp chat
 - Live preview of each sticker, with material and laminate effects
 - Price from the shop's size × quantity price list (HARGA BARU STICKER). Sizes and quantities between the listed ones are priced in between (for example 5.5 × 5.5 cm falls between the 5 × 5 and 6 × 6 cm prices). The customer sees only the total plus material, size, quantity and completion time
 - Customers can upload their own design (JPG, PNG or PDF, max 10 MB), or hire a designer and describe the design they want
-- **Order via WhatsApp**: opens a chat with the shop that already contains a short quote (material, size exactly as the customer entered it, quantity, finishing, cutting, completion, design and total). The previews, sheet layouts and uploaded files are packed as lossless PDF documents, so WhatsApp does not compress them
+- **Order via WhatsApp**: opens a chat with the shop that already contains a short quote (material, size exactly as the customer entered it, quantity, finishing, cutting, completion, design, logistics and total). The previews, sheet layouts and uploaded files are packed as lossless PDF documents, so WhatsApp does not compress them
 - On phones, a bar at the bottom keeps the total and the Order button on screen
 - English / Bahasa Melayu switch and a light / dark theme switch, both remembered in the browser
 

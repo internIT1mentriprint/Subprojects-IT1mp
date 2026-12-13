@@ -8,7 +8,7 @@ const T = {
     toDark: 'Switch to dark theme',
     toLight: 'Switch to light theme',
     add: '+ Add sticker variation',
-    orderTitle: 'Preorder / Order via WhatsApp',
+    orderTitle: 'Order via WhatsApp',
     orderDesc: 'Send this quote, your sticker previews and your design files to our team on WhatsApp. We confirm the final price and payment details in the chat.',
     orderBtn: 'Order via WhatsApp',
     orderShort: 'Order',
@@ -69,6 +69,10 @@ const T = {
     minQty: n => `Minimum ${n} pieces.`,
     decrease: 'Decrease',
     increase: 'Increase',
+    logistics: 'Logistics',
+    ships: {pickup: ['Self-pickup', 'Collect at our shop · Free'], post: ['Postage', 'Shipping fee confirmed by our team']},
+    shipNote: 'The shipping fee is not in this estimate. Send your delivery address in the WhatsApp chat and our team will confirm the fee.',
+    shipTxt: {pickup: 'Self-pickup', post: 'Postage (shipping fee to be confirmed)'},
     designSec: 'Upload / Hire Designer',
     upload: 'Upload Your Design',
     uploadSub: 'JPG, PNG, PDF (Max 10MB) · Free',
@@ -114,7 +118,7 @@ const T = {
 
     m: {
       qhead: mat => `*QUOTE STICKER${mat ? ' ' + mat.toUpperCase() : ''}*`,
-      material: 'Material', size: 'Size', quantity: 'Quantity', finishing: 'Finishing', cutShape: 'Cutting Shape', done: 'Completion', design: 'Design',
+      material: 'Material', size: 'Size', quantity: 'Quantity', finishing: 'Finishing', cutShape: 'Cutting Shape', done: 'Completion', design: 'Design', logistics: 'Logistics',
       own: 'Own design', hire: 'Hire a designer', logo: 'Logo', refs: 'References',
       total: t => `*TOTAL: ${t}*`,
       shareTitle: 'Sticker order files', shareText: 'Sticker order files for Menteri Printing'
@@ -129,7 +133,7 @@ const T = {
     toDark: 'Tukar ke tema gelap',
     toLight: 'Tukar ke tema cerah',
     add: '+ Tambah variasi sticker',
-    orderTitle: 'Preorder / Order Melalui WhatsApp',
+    orderTitle: 'Order Melalui WhatsApp',
     orderDesc: 'Hantar tempahan ini, semak sticker dan fail design anda kepada pihak kami di WhatsApp. Kami akan sahkan harga akhir dan butiran pembayaran dalam chat.',
     orderBtn: 'Tempah melalui WhatsApp',
     orderShort: 'Tempah',
@@ -190,6 +194,10 @@ const T = {
     minQty: n => `Minimum ${n} keping.`,
     decrease: 'Kurangkan',
     increase: 'Tambah',
+    logistics: 'Logistik',
+    ships: {pickup: ['Ambil sendiri', 'Ambil di kedai kami · Percuma'], post: ['Pos', 'Caj penghantaran disahkan oleh pihak kami']},
+    shipNote: 'Caj penghantaran tidak termasuk dalam anggaran ini. Hantar alamat penghantaran anda dalam chat WhatsApp dan pihak kami akan mengesahkan caj tersebut.',
+    shipTxt: {pickup: 'Ambil sendiri', post: 'Pos (caj penghantaran akan disahkan)'},
     designSec: 'Upload / Upah Designer',
     upload: 'Muat Naik Reka Bentuk Anda',
     uploadSub: 'JPG, PNG, PDF (Maks 10MB) · Percuma',
@@ -235,7 +243,7 @@ const T = {
 
     m: {
       qhead: mat => `*QUOTE STICKER${mat ? ' ' + mat.toUpperCase() : ''}*`,
-      material: 'Material', size: 'Saiz', quantity: 'Kuantiti', finishing: 'Finishing', cutShape: 'Cutting Shape', done: 'Masa Siap', design: 'Design',
+      material: 'Material', size: 'Saiz', quantity: 'Kuantiti', finishing: 'Finishing', cutShape: 'Cutting Shape', done: 'Masa Siap', design: 'Design', logistics: 'Logistik',
       own: 'Design sendiri', hire: 'Upah designer', logo: 'Logo', refs: 'Rujukan',
       total: t => `*TOTAL: ${t}*`,
       shareTitle: 'Fail tempahan sticker', shareText: 'Fail tempahan sticker untuk Menteri Printing'
