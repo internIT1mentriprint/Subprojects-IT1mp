@@ -187,7 +187,7 @@ const T = {
     cutSub: {kiss: 'Pilihan biasa', die: 'Dipotong mengikut tepi'},
     time: 'Masa',
     times: {normal: ['Normal', '2 hari bekerja'], next: ['Hari seterusnya', ''], urgent: ['Hari Sama', '']},
-    timenote: 'Process urgent order tertakhluk kepada terma dan syarat',
+    timenote: 'Proses order hari sama tertakhluk kepada terma dan syarat',
     days: {normal: '2 hari bekerja', next: 'Hari seterusnya', urgent: 'Hari Sama'},
     matType: 'Jenis',
     completion: 'Tempoh siap',
